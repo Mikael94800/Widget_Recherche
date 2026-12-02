@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
   <meta charset="UTF-8">
-  <title>Recherche de Contact Avancée - V18</title>
+  <title>Recherche de Contact Avancée - V20</title>
   <script src="https://grist.numerique.gouv.fr/grist-plugin-api.js"></script>
   <style>
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
@@ -494,6 +494,32 @@
       return String(valeur);
     }
 
+    // Pour les champs Référence vers ETIQUETTES, utiliser impérativement
+    // le libellé de la colonne correspondant au champ, jamais la première
+    // valeur non vide de la ligne ETIQUETTES.
+    function normaliserReferenceEtiquette(valeur, keysArray) {
+      if (valeur === null || valeur === undefined || valeur === "") return "";
+
+      const convertirId = (id) => {
+        const rowId = typeof id === "number" ? id : (/^\\d+$/.test(String(id)) ? Number(id) : null);
+        if (rowId !== null && etiquettesMap[rowId]) {
+          for (const key of keysArray) {
+            const libelle = etiquettesMap[rowId][key];
+            if (libelle !== null && libelle !== undefined && String(libelle).trim() !== "") {
+              return String(libelle);
+            }
+          }
+        }
+        return String(id);
+      };
+
+      if (Array.isArray(valeur)) {
+        const ids = valeur.length > 0 && valeur[0] === "L" ? valeur.slice(1) : valeur;
+        return ids.map(convertirId).join(", ");
+      }
+      return convertirId(valeur);
+    }
+
     function getLibellesDiffusion(rec, colKey) {
       const valBrute = getVal(rec, colKey);
       if (!valBrute) return [];
@@ -963,9 +989,9 @@
       const valStructure = normaliserChaine(getVal(rec, KEYS.STRUCTURE));
       const valFonction = getVal(rec, KEYS.FONCTION);
       const valService = normaliserChaine(getVal(rec, KEYS.SERVICE));
-      const valStatut = normaliserChaine(getVal(rec, KEYS.STATUT));
-      const valDomaine = normaliserChaine(getVal(rec, KEYS.DOMAINE));
-      const valTypeStruct = normaliserChaine(getVal(rec, KEYS.TYPE_STRUCTURE));
+      const valStatut = normaliserReferenceEtiquette(getVal(rec, KEYS.STATUT), KEYS.STATUT);
+      const valDomaine = normaliserReferenceEtiquette(getVal(rec, KEYS.DOMAINE), KEYS.DOMAINE);
+      const valTypeStruct = normaliserReferenceEtiquette(getVal(rec, KEYS.TYPE_STRUCTURE), KEYS.TYPE_STRUCTURE);
       const valCP = getVal(rec, KEYS.CODE_POSTAL);
       const valVille = getVal(rec, KEYS.VILLE);
       const valEmail = getVal(rec, KEYS.EMAIL_PRINCIPAL);
@@ -1284,9 +1310,26 @@
       
       fieldsToUpdate[getExistingKey(currentEditingRecord, KEYS.SERVICE)] = document.getElementById('edit-service').value.trim();
       
-      fieldsToUpdate[getExistingKey(currentEditingRecord, KEYS.STATUT)] = getIdRefPourChamp(KEYS.STATUT, document.getElementById('edit-statut').value);
-      fieldsToUpdate[getExistingKey(currentEditingRecord, KEYS.TYPE_STRUCTURE)] = getIdRefPourChamp(KEYS.TYPE_STRUCTURE, document.getElementById('edit-type-structure').value);
-      fieldsToUpdate[getExistingKey(currentEditingRecord, KEYS.DOMAINE)] = getIdRefPourChamp(KEYS.DOMAINE, document.getElementById('edit-domaine').value);
+      // Ne jamais effacer une référence existante si le libellé du menu
+      // n'a pas pu être associé à une ligne ETIQUETTES.
+      const enregistrerReferenceSiValide = (keys, selectId) => {
+        const cle = getExistingKey(currentEditingRecord, keys);
+        const libelle = document.getElementById(selectId).value.trim();
+        const idRef = getIdRefPourChamp(keys, libelle);
+        if (idRef !== null) {
+          fieldsToUpdate[cle] = idRef;
+        } else {
+          const valeurActuelle = getVal(currentEditingRecord, keys);
+          if (valeurActuelle === "" || valeurActuelle === null || valeurActuelle === undefined) {
+            fieldsToUpdate[cle] = null;
+          }
+          // Si une valeur existait déjà, on ne la touche pas en cas d'échec.
+        }
+      };
+
+      enregistrerReferenceSiValide(KEYS.STATUT, 'edit-statut');
+      enregistrerReferenceSiValide(KEYS.TYPE_STRUCTURE, 'edit-type-structure');
+      enregistrerReferenceSiValide(KEYS.DOMAINE, 'edit-domaine');
       
       fieldsToUpdate[getExistingKey(currentEditingRecord, KEYS.ADRESSE)] = document.getElementById('edit-adresse').value.trim();
       fieldsToUpdate[getExistingKey(currentEditingRecord, KEYS.CODE_POSTAL)] = document.getElementById('edit-cp').value.trim();
