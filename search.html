@@ -136,12 +136,10 @@
       <div style="font-size:11px;color:#64748b;margin-top:2px;">Cliquez sur un en-tête pour trier · recliquez pour inverser l'ordre</div>
     </div>
     <div class="export-buttons-group">
-      <button class="btn-export" onclick="exporterTxtRecherche()">✉️ Export recherche .txt</button>
-      <button class="btn-export" onclick="exporterCsvRecherche()">📄 Export recherche CSV</button>
-      <button class="btn-export" onclick="exporterExcelRecherche()">📊 Export recherche Excel</button>
-      <button class="btn-export" onclick="exporterTxtSelection()">✉️ Export sélection .txt</button>
-      <button class="btn-export" onclick="exporterCsvSelection()">📄 Export sélection CSV</button>
-      <button class="btn-export" onclick="exporterExcelSelection()">📊 Export sélection Excel</button>
+      <button class="btn-export" onclick="ecrireMailSelection()">✉️ Écrire un mail à la sélection</button>
+      <button class="btn-export" onclick="ecrireMailRecherche()">✉️ Écrire un mail à la recherche</button>
+      <button class="btn-export" onclick="exporterExcelSelection()">📊 Télécharger la sélection</button>
+      <button class="btn-export" onclick="exporterExcelRecherche()">📊 Télécharger la recherche</button>
     </div>
   </div>
 
@@ -1660,6 +1658,53 @@
       }
       const contenu = genererContenuCsv(recordsSelectionnes);
       telechargerFichier(contenu, 'export_selection_contacts.csv', 'text/csv;charset=utf-8');
+    }
+
+    function extraireAdressesEmail(records) {
+      const adresses = new Set();
+      const champsEmail = [KEYS.EMAIL_PRINCIPAL, KEYS.EMAILS_SECONDAIRES];
+
+      (records || []).forEach(rec => {
+        champsEmail.forEach(champ => {
+          const valeur = getVal(rec, champ);
+          if (!valeur) return;
+          const correspondances = String(valeur).match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}/gi) || [];
+          correspondances.forEach(email => adresses.add(email.trim()));
+        });
+      });
+
+      return Array.from(adresses);
+    }
+
+    function ouvrirCourrielPourContacts(records, libelle) {
+      const adresses = extraireAdressesEmail(records);
+      if (!adresses.length) {
+        alert("Aucune adresse e-mail exploitable n'a été trouvée pour " + libelle + ".");
+        return;
+      }
+
+      // Même principe que dans le widget Materiel : un lien mailto collectif.
+      const destinataires = adresses
+        .map(email => encodeURIComponent(email).replace(/%40/gi, "@"))
+        .join(",");
+      window.location.href = "mailto:" + destinataires;
+    }
+
+    function ecrireMailSelection() {
+      const recordsSelectionnes = allRecords.filter(r => selectedRecordIds.has(r.id));
+      if (recordsSelectionnes.length === 0) {
+        alert("Aucun contact sélectionné (cochez des cases dans le tableau).");
+        return;
+      }
+      ouvrirCourrielPourContacts(recordsSelectionnes, "la sélection");
+    }
+
+    function ecrireMailRecherche() {
+      if (!matchingRecords || matchingRecords.length === 0) {
+        alert("Aucun contact dans la recherche en cours.");
+        return;
+      }
+      ouvrirCourrielPourContacts(matchingRecords, "la recherche");
     }
 
     function exporterExcelRecherche() {
