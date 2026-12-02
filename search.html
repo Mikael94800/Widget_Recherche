@@ -1668,7 +1668,7 @@
         champsEmail.forEach(champ => {
           const valeur = getVal(rec, champ);
           if (!valeur) return;
-          const correspondances = String(valeur).match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}/gi) || [];
+          const correspondances = String(valeur).match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi) || [];
           correspondances.forEach(email => adresses.add(email.trim()));
         });
       });
