@@ -776,6 +776,35 @@
       return td;
     }
 
+    function creerCelluleEmail(tr, valeur) {
+      const td = document.createElement('td');
+      const texte = normaliserChaine(valeur);
+      const adresses = (String(valeur || '').match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}/gi) || [])
+        .map(email => email.trim());
+      const uniques = Array.from(new Set(adresses));
+
+      if (!uniques.length) {
+        td.textContent = texte;
+        return td;
+      }
+
+      const lien = document.createElement('a');
+      lien.href = 'mailto:' + uniques
+        .map(email => encodeURIComponent(email).replace(/%40/gi, '@'))
+        .join(',');
+      lien.textContent = texte;
+      lien.title = 'Cliquer pour écrire un mail à ce contact';
+      lien.setAttribute('aria-label', 'Écrire un mail à ' + uniques.join(', '));
+      lien.style.color = '#2563eb';
+      lien.style.textDecoration = 'underline';
+      lien.style.textDecorationStyle = 'dotted';
+      lien.style.cursor = 'pointer';
+      lien.addEventListener('click', event => event.stopPropagation());
+      lien.addEventListener('dblclick', event => event.stopPropagation());
+      td.appendChild(lien);
+      return td;
+    }
+
     function afficherTableau() {
       const tbody = document.getElementById('table-body');
       tbody.replaceChildren();
@@ -817,9 +846,9 @@
         tr.appendChild(creerCellule(tr, getVal(rec, KEYS.NOM)));
         tr.appendChild(creerCellule(tr, getVal(rec, KEYS.FONCTION)));
         tr.appendChild(creerCellule(tr, getVal(rec, KEYS.STRUCTURE)));
-        tr.appendChild(creerCellule(tr, getVal(rec, KEYS.EMAIL_PRINCIPAL)));
+        tr.appendChild(creerCelluleEmail(tr, getVal(rec, KEYS.EMAIL_PRINCIPAL)));
         tr.appendChild(creerCellule(tr, getVal(rec, KEYS.TEL_PRINCIPAL)));
-        tr.appendChild(creerCellule(tr, getVal(rec, KEYS.EMAILS_SECONDAIRES)));
+        tr.appendChild(creerCelluleEmail(tr, getVal(rec, KEYS.EMAILS_SECONDAIRES)));
         tr.appendChild(creerCellule(tr, getVal(rec, KEYS.TELS_SECONDAIRES)));
 
         tr.addEventListener('click', () => {
